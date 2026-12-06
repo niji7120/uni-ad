@@ -53,11 +53,16 @@ nav button.on{color:var(--tx);font-weight:800;box-shadow:inset 0 3px 0 var(--acc
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;z-index:10;overflow:auto;padding:16px;text-align:center;color:#fff}
 #ov img{width:100%;max-width:520px;border-radius:8px;background:#fff}
 #ov button{margin-top:12px}
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#login .box{width:100%;max-width:360px}
+#login h1{font-size:26px;margin:0 0 4px;letter-spacing:-.5px}
+#login p{color:var(--sub);margin:0 0 18px;font-size:14px}
+#lgerr{color:#d92d20;font-size:14px;min-height:20px;margin:8px 0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><div><b>유니광고 견적서</b><span id="dt"></span></div><button id="newq">새 견적</button></header>
+<header><div><b>유니광고 견적서</b><span id="dt"></span></div><div style="display:flex;gap:6px"><button id="newq">새 견적</button><button id="out">로그아웃</button></div></header>
 <main>
 <section id="v1">
  <div class="card"><h3>고객 정보</h3><div class="g">
@@ -89,6 +94,11 @@ nav button.on{color:var(--tx);font-weight:800;box-shadow:inset 0 3px 0 var(--acc
 <section id="v3" hidden><div class="card" id="list"></div></section>
 </main>
 <nav><button data-t="1" class="on">작성</button><button data-t="2">견적서</button><button data-t="3">저장 목록</button></nav>
+<div id="login"><form class="box card" id="lgf" style="margin:0"><h1>유니광고 견적서</h1><p>이메일과 비밀번호로 로그인해 주세요.</p>
+<div class="g"><div><label>이메일</label><input id="lgE" type="email" autocomplete="username" inputmode="email" required></div>
+<div><label>비밀번호</label><input id="lgP" type="password" autocomplete="current-password" required></div></div>
+<div id="lgerr"></div><button class="btn" id="lgB" type="submit">로그인</button>
+<p style="margin:14px 0 0;font-size:12px">처음 한 번은 인터넷이 연결된 곳에서 로그인해 주세요.</p></form></div>
 <div id="toast"></div>
 <div id="ov"><div id="ovi"></div><p>이미지를 길게 눌러서 저장하세요</p><button id="ovx">닫기</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -99,7 +109,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const blank=()=>({id:Date.now(),cu:{name:'',tel:'',addr:''},items:[{n:'',s:'',q:1,p:''}],vat:'ex',memo:''});
-let co=ld('uni_co',{name:'유니광고',tel:'',biz:'',acct:''});
+let co=ld('uni_co',{name:'유니광고기업',tel:'',biz:'',acct:''});
 let Q=ld('uni_draft',null)||blank();
 const CH=['채널간판','돌출간판','LED 간판','현수막','시트지','아크릴','철거','설치비'];
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2000)}
@@ -110,14 +120,14 @@ function rows(){$('#items').innerHTML=Q.items.map((it,i)=>`<div class="it"><div 
 function fill(){document.querySelectorAll('[data-g]').forEach(e=>{const p=e.dataset.g.split('.');e.value=p[0]=='co'?co[p[1]]:p[0]=='cu'?Q.cu[p[1]]:Q[p[0]]});rows()}
 function addItem(n){const f=Q.items.length==1&&!Q.items[0].n&&!Q.items[0].p;if(f)Q.items[0].n=n||'';else Q.items.push({n:n||'',s:'',q:1,p:''});sv('uni_draft',Q);rows()}
 $('#chips').innerHTML=CH.map(c=>`<button data-chip="${c}">${c}</button>`).join('');
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.g){const p=t.dataset.g.split('.');if(p[0]=='co'){co[p[1]]=t.value;sv('uni_co',co)}else if(p[0]=='cu')Q.cu[p[1]]=t.value;else Q[p[0]]=t.value}else if(t.dataset.f){Q.items[t.dataset.i][t.dataset.f]=t.value;calc()}else return;sv('uni_draft',Q)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.g){const p=t.dataset.g.split('.');if(p[0]=='co'){co[p[1]]=t.value;sv('uni_co',co);clearTimeout(window._ch);window._ch=setTimeout(()=>window.cloud&&cloud.co(co),800)}else if(p[0]=='cu')Q.cu[p[1]]=t.value;else Q[p[0]]=t.value}else if(t.dataset.f){Q.items[t.dataset.i][t.dataset.f]=t.value;calc()}else return;sv('uni_draft',Q)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.chip)addItem(b.dataset.chip);
  else if(b.dataset.del!==undefined){Q.items.splice(+b.dataset.del,1);if(!Q.items.length)Q.items.push({n:'',s:'',q:1,p:''});sv('uni_draft',Q);rows()}
  else if(b.dataset.vat){Q.vat=b.dataset.vat;sv('uni_draft',Q);calc()}
  else if(b.dataset.t)show(b.dataset.t);
  else if(b.dataset.load){const q=ld('uni_q',[]).find(x=>x.id==b.dataset.load);if(q){Q=JSON.parse(JSON.stringify(q));sv('uni_draft',Q);fill();show('1');toast('불러왔어요')}}
- else if(b.dataset.rm){arm(b,'한 번 더 누르면 삭제',()=>{sv('uni_q',ld('uni_q',[]).filter(x=>x.id!=b.dataset.rm));list()})}});
+ else if(b.dataset.rm){arm(b,'한 번 더 누르면 삭제',()=>{const id=b.dataset.rm;sv('uni_q',ld('uni_q',[]).filter(x=>x.id!=id));window.cloud&&cloud.del(id);list()})}});
 $('#add').onclick=()=>addItem('');
 $('#go').onclick=()=>show('2');
 $('#newq').onclick=function(){arm(this,'지우고 새로 시작',()=>{Q=blank();sv('uni_draft',Q);fill();show('1');toast('새 견적서예요')})};
@@ -138,11 +148,56 @@ function txt(){const t=tot(),L=Q.items.filter(i=>i.n||i.p);return `[${co.name} �
 $('#shTxt').onclick=async()=>{const s=txt();try{if(navigator.share){await navigator.share({text:s});return}}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(s);toast('복사했어요. 카톡에 붙여넣기 하세요')}catch(e){toast('복사하지 못했어요')}};
 $('#shImg').onclick=()=>{if(!window.html2canvas){toast('인터넷 연결을 확인해 주세요');return}toast('이미지 만드는 중...');html2canvas($('#sheet'),{scale:2,backgroundColor:'#ffffff'}).then(c=>{c.toBlob(async b=>{const f=new File([b],'견적서.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name=='AbortError')return}$('#ovi').innerHTML='<img alt="견적서" src="'+c.toDataURL('image/png')+'">';$('#ov').style.display='block'})}).catch(()=>toast('이미지를 만들지 못했어요'))};
 $('#ovx').onclick=()=>$('#ov').style.display='none';
-$('#save').onclick=()=>{const a=ld('uni_q',[]),t=tot(),r=Object.assign(JSON.parse(JSON.stringify(Q)),{date:today(),total:t.t}),i=a.findIndex(x=>x.id==Q.id);if(i>=0)a[i]=r;else a.unshift(r);sv('uni_q',a);toast('저장했어요')};
+$('#save').onclick=()=>{const a=ld('uni_q',[]),t=tot(),r=Object.assign(JSON.parse(JSON.stringify(Q)),{date:today(),total:t.t}),i=a.findIndex(x=>x.id==Q.id);if(i>=0)a[i]=r;else a.unshift(r);sv('uni_q',a);window.cloud&&cloud.put(r);toast('저장했어요')};
 function list(){const a=ld('uni_q',[]);$('#list').innerHTML=a.length?a.map(q=>`<div class="row"><div><b>${esc(q.cu.name)||'이름 없음'}</b><small>${q.date} · ${won(q.total)}원</small></div><div class="b"><button data-load="${q.id}">열기</button><button data-rm="${q.id}">삭제</button></div></div>`).join(''):'<div class="empty">저장한 견적서가 없어요.<br>견적서 화면에서 저장하기를 눌러 주세요.</div>'}
+function applyCloud(c,qs){
+ if(c){co=Object.assign(co,c);sv('uni_co',co)}else if(window.cloud)cloud.co(co);
+ if(!ld('uni_synced',false)){const ids=new Set(qs.map(x=>String(x.id)));ld('uni_q',[]).forEach(x=>{if(!ids.has(String(x.id))){qs.push(x);cloud.put(x)}});sv('uni_synced',true)}
+ qs.sort((a,b)=>b.id-a.id);sv('uni_q',qs);fill();list()}
+$('#out').onclick=function(){arm(this,'한 번 더 누르면 로그아웃',()=>{window.doLogout?doLogout():toast('잠시 뒤에 다시 눌러 주세요')})};
 $('#dt').textContent=today();
 fill();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,doc,setDoc,deleteDoc,getDoc,getDocs,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({
+  apiKey:"AIzaSyD9YSgH_v_jV7JlO0M2YdpYeLD3jP1657w",
+  authDomain:"saebyeok-ranking.firebaseapp.com",
+  databaseURL:"https://saebyeok-ranking-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"saebyeok-ranking",
+  storageBucket:"saebyeok-ranking.firebasestorage.app",
+  messagingSenderId:"313219021899",
+  appId:"1:313219021899:web:6aaceb428770648f80e1ce",
+  measurementId:"G-8K56QXR6YL"
+});
+const auth=getAuth(app);
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(app,{})}
+let uid=null;
+const $$=s=>document.querySelector(s);
+const MSG={'auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않아요','auth/wrong-password':'비밀번호가 맞지 않아요','auth/user-not-found':'등록되지 않은 이메일이에요','auth/invalid-email':'이메일 모양이 맞지 않아요','auth/too-many-requests':'너무 많이 눌렀어요. 잠시 뒤에 다시 해 보세요','auth/network-request-failed':'인터넷 연결을 확인해 주세요','auth/user-disabled':'사용할 수 없는 계정이에요'};
+const P=(...a)=>doc(db,'uni_users',uid,...a);
+window.cloud={
+  put:q=>{if(uid)setDoc(P('quotes',String(q.id)),q).catch(()=>{})},
+  del:id=>{if(uid)deleteDoc(P('quotes',String(id))).catch(()=>{})},
+  co:c=>{if(uid)setDoc(P('settings','co'),c).catch(()=>{})}
+};
+window.doLogout=async()=>{try{await signOut(auth)}catch(e){}['uni_q','uni_co','uni_draft','uni_synced'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+async function sync(){
+  try{
+    const [c,q]=await Promise.all([getDoc(P('settings','co')),getDocs(collection(db,'uni_users',uid,'quotes'))]);
+    applyCloud(c.exists()?c.data():null,q.docs.map(d=>d.data()));
+  }catch(e){toast('서버에서 불러오지 못했어요. 인터넷을 확인해 주세요')}
+}
+onAuthStateChanged(auth,u=>{uid=u?u.uid:null;$$('#login').style.display=u?'none':'flex';if(u)sync()});
+$$('#lgf').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$$('#lgB'),er=$$('#lgerr');er.textContent='';b.disabled=true;b.textContent='로그인 중...';
+  try{await signInWithEmailAndPassword(auth,$$('#lgE').value.trim(),$$('#lgP').value);$$('#lgP').value=''}
+  catch(x){er.textContent=MSG[x.code]||'로그인하지 못했어요. 다시 해 보세요'}
+  b.disabled=false;b.textContent='로그인';
+});
 </script>
 </body>
 </html>
